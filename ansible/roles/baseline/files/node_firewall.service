@@ -3,8 +3,14 @@
 # which would also wipe the rules of k3s and Cilium).
 [Unit]
 Description=Node firewall
+# Starts before the network, so without systemd's default dependencies
+# (as Debian's nftables.service): those make it wait for sysinit.target,
+# which waits for the network through cloud-init. That loop made systemd
+# drop ssh.socket at a boot (gra1, 2026-12-11)
+DefaultDependencies=no
 Wants=network-pre.target
-Before=network-pre.target
+Before=network-pre.target shutdown.target
+Conflicts=shutdown.target
 
 [Service]
 Type=oneshot
