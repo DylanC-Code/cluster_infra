@@ -10,7 +10,7 @@ resources:
 # skips an image that sets `digest` beside `newTag`
 images:
   - name: ghcr.io/dylanc-code/dylancastor-site
-    newTag: main@sha256:ff68bfc0882fc5c54d636d442fb30500fe26e25bc66e94e324037ddd2e71fd51
+    newTag: main@sha256:9ffb36c6efb89ddb0f1134f9871c72bf939acf1ea7dc25c8bd120c0f8aa9a99a
 patches:
   - target: { kind: Deployment, name: web }
     patch: |-
