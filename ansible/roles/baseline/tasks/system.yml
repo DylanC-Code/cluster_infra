@@ -1,4 +1,4 @@
-# Clock and security updates.
+# Clock and automatic updates.
 
 # ---------- Clock ----------
 - name: Use UTC everywhere
@@ -18,19 +18,32 @@
     state: started
     enabled: true
 
-# ---------- Security updates ----------
+# ---------- Automatic updates ----------
 - name: Install automatic updates
   ansible.builtin.apt:
     name: unattended-upgrades
     state: present
 
-- name: Check for and install security updates every day
+- name: Check for and install updates every day
   ansible.builtin.copy:
     content: |
       // Managed by Ansible (baseline role)
       APT::Periodic::Update-Package-Lists "1";
       APT::Periodic::Unattended-Upgrade "1";
     dest: /etc/apt/apt.conf.d/20auto-upgrades
+    owner: root
+    group: root
+    mode: "0644"
+
+# Ubuntu's default installs security updates only; bug fixes waited for a
+# manual upgrade. k3s and containerd don't come from apt, so this touches
+# the OS only. Added to Ubuntu's list ("::"), its own file left untouched
+- name: Install Ubuntu's regular bug-fix updates too
+  ansible.builtin.copy:
+    content: |
+      // Managed by Ansible (baseline role)
+      Unattended-Upgrade::Allowed-Origins:: "${distro_id}:${distro_codename}-updates";
+    dest: /etc/apt/apt.conf.d/51_regular_updates
     owner: root
     group: root
     mode: "0644"
