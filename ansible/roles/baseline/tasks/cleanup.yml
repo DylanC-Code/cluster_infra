@@ -22,10 +22,43 @@
         path: /root/.ssh/authorized_keys
         state: absent
 
-# A third-party agent running as root and reporting to Hostinger
-- name: Remove Hostinger's monitoring agent
-  ansible.builtin.apt:
-    name: monarx-agent
-    state: absent
-    purge: true
+# A third-party agent running as root and reporting to Hostinger. Removing
+# the packages was not enough: its apt source stayed and it came back
+# (2026-12-12). Now the source goes too, and apt refuses the packages.
+- name: Remove Hostinger's monitoring agent for good
   when: provider == 'hostinger'
+  block:
+    - name: Remove its packages
+      ansible.builtin.apt:
+        name: [monarx-agent, monarx-protect, monarx-protect-autodetect]
+        state: absent
+        purge: true
+
+    - name: Remove its apt source
+      ansible.builtin.file:
+        path: /etc/apt/sources.list.d/monarx.list
+        state: absent
+
+    - name: Refuse its packages, whatever source offers them
+      ansible.builtin.copy:
+        content: |
+          # Managed by Ansible (baseline role): Hostinger's monitoring agent
+          Package: monarx-*
+          Pin: release *
+          Pin-Priority: -1
+        dest: /etc/apt/preferences.d/no_monarx
+        owner: root
+        group: root
+        mode: "0644"
+
+# cloud-init set the machine up at its first start (user, keys, network);
+# Ansible owns all of that now. Left on, it re-reads the provider's data at
+# every boot and rewrites files like /etc/hosts. This file turns it off
+# without removing it: a provider reinstall wipes the disk and gets it back
+- name: Turn cloud-init off after the first start
+  ansible.builtin.copy:
+    content: ""
+    dest: /etc/cloud/cloud-init.disabled
+    owner: root
+    group: root
+    mode: "0644"
